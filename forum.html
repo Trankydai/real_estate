@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Forum Bất Động Sản</title>
+
+<style>
+
+body{
+font-family:Segoe UI,system-ui;
+background:#f4f6fa;
+margin:0;
+}
+
+.container{
+max-width:1000px;
+margin:40px auto;
+padding:20px;
+}
+
+h1{
+color:#0f2a44;
+margin-bottom:25px;
+}
+
+.post-list{
+display:flex;
+flex-direction:column;
+gap:20px;
+}
+
+.post-card{
+background:white;
+border-radius:12px;
+padding:20px;
+box-shadow:0 8px 20px rgba(0,0,0,.06);
+cursor:pointer;
+transition:.2s;
+}
+
+.post-card:hover{
+transform:translateY(-3px);
+}
+
+.post-title{
+font-size:20px;
+font-weight:600;
+margin-bottom:8px;
+color:#0f2a44;
+}
+
+.post-meta{
+font-size:13px;
+color:#6b7280;
+margin-bottom:12px;
+}
+
+.actions{
+display:flex;
+gap:10px;
+margin-top:10px;
+}
+
+.actions button{
+border:none;
+padding:6px 12px;
+border-radius:6px;
+cursor:pointer;
+font-size:13px;
+}
+
+.like{
+background:#e0f2fe;
+}
+
+.dislike{
+background:#fee2e2;
+}
+
+.actions button.active{
+outline:2px solid #2563eb;
+font-weight:600;
+}
+
+.new-post{
+margin-bottom:20px;
+}
+
+.new-post button{
+padding:10px 16px;
+border:none;
+background:#2563eb;
+color:white;
+border-radius:8px;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<div class="container">
+
+<h1>Forum Bất Động Sản</h1>
+
+<div class="new-post">
+<button onclick="location.href='post_forum.html'">+ Đăng bài</button>
+</div>
+
+<div class="post-list" id="postList"></div>
+
+</div>
+
+<script type="module">
+import { getPostsByType, updatePost } from "./firebaseconfig.js";
+
+let posts = [];
+let reactions = JSON.parse(localStorage.getItem("postReactions")) || {};
+
+/* ===== LOAD POSTS FROM FIREBASE ===== */
+async function loadPosts() {
+  const result = await getPostsByType("forum");
+  if (result.success) {
+    posts = result.posts;
+    renderPosts();
+  } else {
+    console.error("Lỗi khi tải bài viết:", result.error);
+  }
+}
+
+/* ===== RENDER ===== */
+function renderPosts() {
+  const postList = document.getElementById("postList");
+  postList.innerHTML = "";
+
+  if (posts.length === 0) {
+    postList.innerHTML = "<p>Chưa có bài viết.</p>";
+    return;
+  }
+
+  posts.slice().reverse().forEach(post => {
+    if (!post.likes) post.likes = 0;
+    if (!post.dislikes) post.dislikes = 0;
+
+    const userReaction = reactions[post.id];
+
+    const card = document.createElement("div");
+    card.className = "post-card";
+
+    const createdAt = post.createdAt ? new Date(post.createdAt).toLocaleString("vi-VN") : "Không xác định";
+
+    card.innerHTML = `
+      <div class="post-title">${post.title}</div>
+      <div class="post-meta">
+        Tác giả: ${post.author} • ${createdAt}
+      </div>
+      <div class="actions">
+        <button class="like ${userReaction === "like" ? "active" : ""}" onclick="window.likePost(event,'${post.id}')">
+          👍 ${post.likes || 0}
+        </button>
+        <button class="dislike ${userReaction === "dislike" ? "active" : ""}" onclick="window.dislikePost(event,'${post.id}')">
+          👎 ${post.dislikes || 0}
+        </button>
+      </div>
+    `;
+
+    card.addEventListener("click", () => {
+      localStorage.setItem("selectedForumPost", post.id);
+      window.location.href = "detail_forum_post.html";
+    });
+
+    postList.appendChild(card);
+  });
+}
+
+/* ===== LIKE ===== */
+async function likePost(e, id) {
+  e.stopPropagation();
+
+  const post = posts.find(p => p.id === id);
+  if (!post) return;
+
+  const current = reactions[id];
+
+  if (current === "like") {
+    post.likes--;
+    delete reactions[id];
+  } else {
+    if (current === "dislike") {
+      post.dislikes--;
+    }
+    post.likes++;
+    reactions[id] = "like";
+  }
+
+  // Update in Firebase
+  await updatePost(id, {
+    likes: post.likes,
+    dislikes: post.dislikes
+  });
+
+  saveReactions();
+  renderPosts();
+}
+
+/* ===== DISLIKE ===== */
+async function dislikePost(e, id) {
+  e.stopPropagation();
+
+  const post = posts.find(p => p.id === id);
+  if (!post) return;
+
+  const current = reactions[id];
+
+  if (current === "dislike") {
+    post.dislikes--;
+    delete reactions[id];
+  } else {
+    if (current === "like") {
+      post.likes--;
+    }
+    post.dislikes++;
+    reactions[id] = "dislike";
+  }
+
+  // Update in Firebase
+  await updatePost(id, {
+    likes: post.likes,
+    dislikes: post.dislikes
+  });
+
+  saveReactions();
+  renderPosts();
+}
+
+/* ===== SAVE ===== */
+function saveReactions() {
+  localStorage.setItem("postReactions", JSON.stringify(reactions));
+}
+
+// Make functions globally available
+window.likePost = likePost;
+window.dislikePost = dislikePost;
+
+/* ===== LOAD ===== */
+loadPosts();
+</script>
+
+</body>
+</html>

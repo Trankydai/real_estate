@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Chi tiết bài viết</title>
+
+<script src="https://cdn.tiny.cloud/1/mmoz8hxafxvd2ndd0r499a51ycfk9roianwjgort8mqaos1m/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+
+<style>
+
+body{
+font-family:Segoe UI,system-ui;
+background:#f4f6fa;
+margin:0;
+}
+
+.container{
+max-width:900px;
+margin:40px auto;
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 10px 30px rgba(0,0,0,.06);
+}
+
+.title{font-size:28px;font-weight:700;margin-bottom:10px;}
+
+.meta{color:#6b7280;margin-bottom:10px;}
+
+.views{font-size:13px;color:#9ca3af;margin-bottom:20px;}
+
+.content img{max-width:100%;height:auto;border-radius:8px;}
+
+.actions{display:flex;gap:10px;margin-bottom:30px;}
+
+.actions button{border:none;padding:8px 14px;border-radius:6px;cursor:pointer;}
+
+.active{outline:2px solid #2563eb;font-weight:600;}
+
+.comment{background:#f9fafb;padding:12px;border-radius:8px;margin-bottom:10px;}
+
+.reply{margin-left:30px;}
+
+.comment img{max-width:100%;height:auto;}
+
+.comment-actions{display:flex;gap:12px;margin-top:8px;font-size:13px;}
+
+.comment-actions span{cursor:pointer;color:#2563eb;}
+
+.editor{margin-bottom:20px;}
+
+</style>
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<div class="container">
+
+<div id="post"></div>
+
+<h3>Bình luận</h3>
+
+<div class="editor">
+<textarea id="commentEditor"></textarea>
+<button onclick="addComment()">Gửi bình luận</button>
+</div>
+
+<div id="commentList"></div>
+
+</div>
+
+<script>
+
+/* ========= TINYMCE ========= */
+
+function initEditor(id){
+
+tinymce.init({
+selector:`#${id}`,
+height:200,
+menubar:false,
+plugins:"image link lists code",
+toolbar:"bold italic underline | bullist numlist | link image | code",
+content_style:"img{max-width:100%;height:auto;}"
+});
+
+}
+
+initEditor("commentEditor");
+
+/* ========= DATA ========= */
+
+let posts=JSON.parse(localStorage.getItem("forumPosts"))||[];
+let comments=JSON.parse(localStorage.getItem("forumComments"))||{};
+let reactions=JSON.parse(localStorage.getItem("postReactions"))||{};
+let commentReactions=JSON.parse(localStorage.getItem("commentReactions"))||{};
+
+const user=JSON.parse(localStorage.getItem("currentUser"))||{name:"Ẩn danh"};
+
+const postId=localStorage.getItem("selectedForumPost");
+const post=posts.find(p=>p.id==postId);
+
+/* ========= VIEW ========= */
+
+post.views=post.views||0;
+post.views++;
+saveAll();
+
+/* ========= POST RENDER ========= */
+
+function renderPost(){
+
+const userReaction=reactions[postId];
+
+document.getElementById("post").innerHTML=`
+
+<div class="title">${post.title}</div>
+
+<div class="meta">${post.author} • ${post.createdAt}</div>
+
+<div class="views">👁 ${post.views}</div>
+
+<div class="content">${post.content}</div>
+
+<div class="actions">
+
+<button class="${userReaction==="like"?"active":""}" onclick="likePost()">👍 ${post.likes||0}</button>
+
+<button class="${userReaction==="dislike"?"active":""}" onclick="dislikePost()">👎 ${post.dislikes||0}</button>
+
+</div>
+
+`;
+
+}
+
+/* ========= POST LIKE ========= */
+
+function likePost(){
+
+const current=reactions[postId];
+
+if(current==="like"){
+post.likes--;
+delete reactions[postId];
+}
+else{
+
+if(current==="dislike") post.dislikes--;
+
+post.likes=(post.likes||0)+1;
+reactions[postId]="like";
+
+}
+
+saveAll();
+renderPost();
+
+}
+
+function dislikePost(){
+
+const current=reactions[postId];
+
+if(current==="dislike"){
+post.dislikes--;
+delete reactions[postId];
+}
+else{
+
+if(current==="like") post.likes--;
+
+post.dislikes=(post.dislikes||0)+1;
+reactions[postId]="dislike";
+
+}
+
+saveAll();
+renderPost();
+
+}
+
+/* ========= ADD COMMENT ========= */
+
+function addComment(parent=null){
+
+const content=tinymce.get("commentEditor").getContent();
+
+if(!content.trim()) return;
+
+if(!comments[postId]) comments[postId]=[];
+
+comments[postId].push({
+
+id:Date.now(),
+author:user.name||user.username,
+content,
+parent,
+likes:0,
+dislikes:0,
+time:new Date().toLocaleString()
+
+});
+
+tinymce.get("commentEditor").setContent("");
+
+saveAll();
+renderComments();
+
+}
+
+/* ========= COMMENT LIKE/DISLIKE ========= */
+
+function likeComment(id){
+
+const current=commentReactions[id];
+
+const c=findComment(id);
+
+if(current==="like"){
+
+c.likes--;
+delete commentReactions[id];
+
+}else{
+
+if(current==="dislike") c.dislikes--;
+
+c.likes++;
+commentReactions[id]="like";
+
+}
+
+saveAll();
+renderComments();
+
+}
+
+function dislikeComment(id){
+
+const current=commentReactions[id];
+
+const c=findComment(id);
+
+if(current==="dislike"){
+
+c.dislikes--;
+delete commentReactions[id];
+
+}else{
+
+if(current==="like") c.likes--;
+
+c.dislikes++;
+commentReactions[id]="dislike";
+
+}
+
+saveAll();
+renderComments();
+
+}
+
+/* ========= REPLY ========= */
+
+function replyComment(id){
+
+const editorId="replyEditor_"+id;
+
+if(document.getElementById(editorId)) return;
+
+const div=document.createElement("div");
+
+div.innerHTML=`
+
+<textarea id="${editorId}"></textarea>
+<button onclick="submitReply(${id},'${editorId}')">Gửi reply</button>
+
+`;
+
+document.getElementById("reply_"+id).appendChild(div);
+
+initEditor(editorId);
+
+}
+
+function submitReply(parent,editorId){
+
+const content=tinymce.get(editorId).getContent();
+
+if(!content.trim()) return;
+
+comments[postId].push({
+
+id:Date.now(),
+author:user.name,
+content,
+parent,
+likes:0,
+dislikes:0,
+time:new Date().toLocaleString()
+
+});
+
+tinymce.remove(`#${editorId}`);
+
+saveAll();
+renderComments();
+
+}
+
+/* ========= EDIT ========= */
+
+function editComment(id){
+
+const c=findComment(id);
+
+const editorId="editEditor_"+id;
+
+const div=document.getElementById("edit_"+id);
+
+div.innerHTML=`<textarea id="${editorId}">${c.content}</textarea>
+<button onclick="saveEdit(${id},'${editorId}')">Lưu</button>`;
+
+initEditor(editorId);
+
+}
+
+function saveEdit(id,editorId){
+
+const c=findComment(id);
+
+c.content=tinymce.get(editorId).getContent();
+
+tinymce.remove(`#${editorId}`);
+
+saveAll();
+renderComments();
+
+}
+
+/* ========= DELETE ========= */
+
+function deleteComment(id){
+
+comments[postId]=comments[postId].filter(c=>c.id!=id && c.parent!=id);
+
+saveAll();
+renderComments();
+
+}
+
+/* ========= HELPER ========= */
+
+function findComment(id){
+return comments[postId].find(c=>c.id==id);
+}
+
+/* ========= RENDER COMMENTS ========= */
+
+function renderComments(){
+
+const list=document.getElementById("commentList");
+
+list.innerHTML="";
+
+const postComments=comments[postId]||[];
+
+postComments.filter(c=>!c.parent).forEach(c=>{
+
+const div=document.createElement("div");
+div.className="comment";
+
+div.innerHTML=commentHTML(c);
+
+list.appendChild(div);
+
+postComments.filter(r=>r.parent==c.id).forEach(r=>{
+
+const reply=document.createElement("div");
+reply.className="comment reply";
+reply.innerHTML=commentHTML(r);
+
+list.appendChild(reply);
+
+});
+
+});
+
+}
+
+/* ========= COMMENT HTML ========= */
+
+function commentHTML(c){
+
+const reaction=commentReactions[c.id];
+
+return `
+
+<b>${c.author}</b>
+<div style="font-size:12px;color:#6b7280">${c.time}</div>
+
+<div>${c.content}</div>
+
+<div class="comment-actions">
+
+<span class="${reaction==="like"?"active":""}" onclick="likeComment(${c.id})">👍 ${c.likes||0}</span>
+
+<span class="${reaction==="dislike"?"active":""}" onclick="dislikeComment(${c.id})">👎 ${c.dislikes||0}</span>
+
+<span onclick="replyComment(${c.id})">Reply</span>
+
+<span onclick="editComment(${c.id})">Edit</span>
+
+<span onclick="deleteComment(${c.id})">Delete</span>
+
+</div>
+
+<div id="reply_${c.id}"></div>
+<div id="edit_${c.id}"></div>
+
+`;
+
+}
+
+/* ========= SAVE ========= */
+
+function saveAll(){
+
+localStorage.setItem("forumPosts",JSON.stringify(posts));
+localStorage.setItem("forumComments",JSON.stringify(comments));
+localStorage.setItem("postReactions",JSON.stringify(reactions));
+localStorage.setItem("commentReactions",JSON.stringify(commentReactions));
+
+}
+
+/* ========= LOAD ========= */
+
+renderPost();
+renderComments();
+
+</script>
+
+</body>
+</html>

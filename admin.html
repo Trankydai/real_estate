@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Admin - Duyệt bài</title>
+
+<style>
+body { font-family: Arial; background:#f4f6fa; padding:40px; }
+
+.card {
+  background:white;
+  padding:20px;
+  margin-bottom:20px;
+  border-radius:12px;
+  box-shadow:0 5px 15px rgba(0,0,0,.08);
+}
+
+button {
+  padding:8px 14px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+  margin-right:10px;
+}
+
+.approve { background:#22c55e; color:white; }
+.reject { background:#ef4444; color:white; }
+
+.status { font-weight:bold; }
+
+.cccd-img{
+  width:220px;
+  margin:10px;
+  border-radius:8px;
+  border:1px solid #ddd;
+}
+</style>
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<h1>Trang Admin Duyệt</h1>
+
+<h2>Duyệt bài viết</h2>
+<div id="adminList"></div>
+
+<h2>Duyệt CCCD</h2>
+<div id="verifyList"></div>
+
+<script type="module">
+import { db } from "./firebaseconfig.js";
+import { collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const adminList = document.getElementById("adminList");
+const verifyList = document.getElementById("verifyList");
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function readLegacyPosts() {
+  return (JSON.parse(localStorage.getItem("newsList")) || []).map((news) => ({
+    ...news,
+    source: "localStorage",
+  }));
+}
+
+function readLegacyUsers() {
+  return (JSON.parse(localStorage.getItem("users")) || []).map((user) => ({
+    ...user,
+    source: "localStorage",
+  }));
+}
+
+async function loadPendingPosts() {
+  try {
+    const snapshot = await getDocs(collection(db, "posts"));
+    const posts = [];
+
+    snapshot.forEach((postDoc) => {
+      const data = postDoc.data();
+      if ((data.status || "pending") !== "rejected") {
+        posts.push({ id: postDoc.id, ...data, source: "firestore" });
+      }
+    });
+
+    return posts.length > 0 ? posts : readLegacyPosts();
+  } catch (error) {
+    console.warn("Firestore posts load failed, using localStorage fallback:", error);
+    return readLegacyPosts();
+  }
+}
+
+async function loadPendingUsers() {
+  try {
+    const snapshot = await getDocs(collection(db, "users"));
+    const users = [];
+
+    snapshot.forEach((userDoc) => {
+      const data = userDoc.data();
+      if (data.verifyStatus === "pending") {
+        users.push({ id: userDoc.id, ...data, source: "firestore" });
+      }
+    });
+
+    return users.length > 0 ? users : readLegacyUsers().filter((user) => user.verifyStatus === "pending");
+  } catch (error) {
+    console.warn("Firestore users load failed, using localStorage fallback:", error);
+    return readLegacyUsers().filter((user) => user.verifyStatus === "pending");
+  }
+}
+
+function renderPostCard(post) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <h3>${escapeHtml(post.title || "(Không có tiêu đề)")}</h3>
+    <p>Tác giả: ${escapeHtml(post.author || post.username || "Ẩn danh")}</p>
+    <p class="status">Trạng thái: ${escapeHtml(post.status || "pending")}</p>
+    <p style="font-size:13px;color:#6b7280;">Nguồn: ${post.source === "firestore" ? "Firestore" : "localStorage"}</p>
+    <button class="approve">Duyệt</button>
+    <button class="reject">Từ chối</button>
+  `;
+
+  card.querySelector(".approve").onclick = () => updatePostStatus(post, "approved");
+  card.querySelector(".reject").onclick = () => updatePostStatus(post, "rejected");
+  return card;
+}
+
+function renderUserCard(user) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <p><b>${escapeHtml(user.fullname || user.name || "Người dùng")}</b> - ${escapeHtml(user.email || "")}</p>
+    <p>Mặt trước CCCD:</p>
+    <img class="cccd-img" src="${escapeHtml(user.cccd?.frontImage || "")}" alt="CCCD front">
+    <p>Mặt sau CCCD:</p>
+    <img class="cccd-img" src="${escapeHtml(user.cccd?.backImage || "")}" alt="CCCD back">
+    <p style="font-size:13px;color:#6b7280;">Nguồn: ${user.source === "firestore" ? "Firestore" : "localStorage"}</p>
+    <button class="approve">Duyệt</button>
+    <button class="reject">Từ chối</button>
+  `;
+
+  card.querySelector(".approve").onclick = () => updateUserStatus(user, "approved");
+  card.querySelector(".reject").onclick = () => updateUserStatus(user, "rejected");
+  return card;
+}
+
+async function updatePostStatus(post, status) {
+  try {
+    if (post.source === "firestore") {
+      await updateDoc(doc(db, "posts", post.id), { status, updatedAt: new Date() });
+    } else {
+      const newsList = readLegacyPosts().map((item) => (item.id === post.id ? { ...item, status } : item));
+      localStorage.setItem("newsList", JSON.stringify(newsList));
+    }
+
+    alert(status === "approved" ? "Đã duyệt bài viết" : "Đã từ chối bài viết");
+    await refreshAdminView();
+  } catch (error) {
+    alert("Không thể cập nhật trạng thái bài viết: " + error.message);
+  }
+}
+
+async function updateUserStatus(user, status) {
+  try {
+    if (user.source === "firestore") {
+      await updateDoc(doc(db, "users", user.id), { verifyStatus: status, updatedAt: new Date() });
+    } else {
+      const users = readLegacyUsers().map((item) => (item.email === user.email ? { ...item, verifyStatus: status } : item));
+      localStorage.setItem("users", JSON.stringify(users));
+
+      const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+      if (currentUser && currentUser.email === user.email) {
+        currentUser.verifyStatus = status;
+        localStorage.setItem("currentUser", JSON.stringify(currentUser));
+      }
+    }
+
+    alert(status === "approved" ? "Đã duyệt CCCD" : "Đã từ chối CCCD");
+    await refreshAdminView();
+  } catch (error) {
+    alert("Không thể cập nhật trạng thái CCCD: " + error.message);
+  }
+}
+
+async function refreshAdminView() {
+  adminList.innerHTML = "";
+  verifyList.innerHTML = "";
+
+  const [posts, users] = await Promise.all([loadPendingPosts(), loadPendingUsers()]);
+
+  if (posts.length === 0) {
+    adminList.innerHTML = '<p style="color:#6b7280;">Không có bài viết chờ duyệt.</p>';
+  } else {
+    posts.forEach((post) => adminList.appendChild(renderPostCard(post)));
+  }
+
+  if (users.length === 0) {
+    verifyList.innerHTML = '<p style="color:#6b7280;">Không có CCCD chờ duyệt.</p>';
+  } else {
+    users.forEach((user) => verifyList.appendChild(renderUserCard(user)));
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  refreshAdminView();
+});
+</script>
+
+</body>
+</html>

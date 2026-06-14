@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Đăng cho thuê bất động sản</title>
+
+<style>
+:root {
+  --primary: #0f2a44;
+  --accent: #2563eb;
+  --bg: #f4f6fa;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+}
+
+.form-container {
+  max-width: 700px;
+  margin: 60px auto;
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 10px 25px rgba(0,0,0,.06);
+}
+
+h2 {
+  margin-top: 0;
+  color: var(--primary);
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  font-size: 14px;
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: #1d4ed8;
+}
+</style>
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<div class="form-container">
+  <h2>Đăng cho thuê bất động sản</h2>
+
+  <input type="text" id="title" placeholder="Tiêu đề" required>
+
+  <select id="province">
+    <option value="">Chọn tỉnh</option>
+    <option value="TP.HCM">TP.HCM</option>
+    <option value="Hà Nội">Hà Nội</option>
+    <option value="Đà Nẵng">Đà Nẵng</option>
+    <option value="Bình Dương">Bình Dương</option>
+  </select>
+
+  <input type="text" id="district" placeholder="Quận / Huyện">
+
+  <select id="propertyType">
+    <option value="">Loại hình</option>
+    <option value="Đất">Đất</option>
+    <option value="Nhà">Nhà</option>
+    <option value="Căn hộ">Căn hộ</option>
+    <option value="Phòng trọ">Phòng trọ</option>
+  </select>
+
+  <input type="text" id="price" placeholder="Giá thuê (VD: 5 triệu / tháng)">
+
+  <textarea id="description" placeholder="Mô tả chi tiết"></textarea>
+
+  <input type="file" id="images" multiple accept="image/*">
+
+  <button class="submit-btn" onclick="submitPost()">Đăng bài</button>
+</div>
+
+<script type="module">
+import { addPost, uploadImage } from "./firebaseconfig.js";
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+async function submitPost() {
+  const title = document.getElementById("title").value.trim();
+  const province = document.getElementById("province").value;
+  const district = document.getElementById("district").value.trim();
+  const propertyType = document.getElementById("propertyType").value;
+  const price = document.getElementById("price").value.trim();
+  const description = document.getElementById("description").value.trim();
+  const imageFiles = document.getElementById("images").files;
+
+  if (!title || !province || !propertyType) {
+    alert("Vui lòng nhập đầy đủ thông tin bắt buộc.");
+    return;
+  }
+
+  const submitBtn = document.querySelector(".submit-btn");
+  const originalText = submitBtn.innerText;
+  submitBtn.innerText = "Đang xử lý...";
+  submitBtn.disabled = true;
+
+  try {
+    // Upload images to Firebase Storage
+    const imageUrls = [];
+    for (let file of imageFiles) {
+      const result = await uploadImage(file, "posts/rent");
+      if (result.success) {
+        imageUrls.push(result.url);
+      }
+    }
+
+    // Create post object
+    const newPost = {
+      type: "rent",
+      userId: currentUser.uid,
+      title,
+      province,
+      district,
+      propertyType,
+      price,
+      description,
+      images: imageUrls,
+      status: "available",
+      owner: currentUser?.fullname || currentUser?.email,
+      phone: currentUser.phone || ""
+    };
+
+    // Save to Firestore
+    const result = await addPost(newPost);
+
+    if (result.success) {
+      alert("Đăng bài cho thuê thành công!");
+      window.location.href = "rent.html";
+    } else {
+      alert("Lỗi khi lưu bài: " + result.error);
+    }
+  } catch (error) {
+    alert("Lỗi: " + error.message);
+  } finally {
+    submitBtn.innerText = originalText;
+    submitBtn.disabled = false;
+  }
+}
+
+// Make it globally available
+window.submitPost = submitPost;
+</script>
+
+</body>
+</html>

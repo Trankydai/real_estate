@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Mua bán | Bất động sản</title>
+
+<style>
+:root {
+  --bg: #eef2ff;
+  --surface: #ffffff;
+  --surface-strong: #f8fafc;
+  --primary: #1e40af;
+  --accent: #fb7185;
+  --muted: #64748b;
+  --border: #dbeafe;
+  --shadow: 0 24px 70px rgba(15, 23, 42, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh;
+  background: radial-gradient(circle at top left, rgba(96, 165, 250, 0.15), transparent 28%),
+              radial-gradient(circle at bottom right, rgba(251, 146, 60, 0.12), transparent 30%),
+              var(--bg);
+  color: #0f172a;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* NAVBAR PLACEHOLDER */
+#navbar-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 20px 0;
+}
+
+/* ===== HERO ===== */
+.hero {
+  max-width: 1100px;
+  margin: 40px auto 20px;
+  padding: 32px 24px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(248,250,252,0.96));
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: clamp(2.4rem, 3.2vw, 3.8rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--primary);
+}
+
+.hero p {
+  max-width: 760px;
+  margin: 18px auto 30px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.search-box {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.search-box input,
+.search-box select,
+.search-box button {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-box input,
+.search-box select {
+  background: #fff;
+  color: #0f172a;
+}
+
+.search-box input:focus,
+.search-box select:focus,
+.search-box button:focus {
+  outline: none;
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+}
+
+.search-box button {
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.search-box button:hover {
+  transform: translateY(-1px);
+  background: #2563eb;
+}
+
+/* ===== DANH SÁCH MUA ===== */
+.buy-section {
+  max-width: 1200px;
+  margin: 30px auto 70px;
+  padding: 0 20px;
+}
+
+.buy-section h2 {
+  font-size: 1.85rem;
+  margin-bottom: 16px;
+  color: var(--primary);
+}
+
+.buy-section p {
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+
+.buy-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.buy-card {
+  background: var(--surface);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 22px 60px rgba(15, 23, 42, 0.06);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  cursor: pointer;
+}
+
+.buy-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.12);
+}
+
+.buy-card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+}
+
+.buy-info {
+  padding: 22px;
+}
+
+.buy-info h3 {
+  margin-bottom: 12px;
+  font-size: 1.2rem;
+  color: var(--primary);
+}
+
+.buy-info p {
+  margin: 8px 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #334155;
+  font-size: 0.92rem;
+}
+
+.price {
+  margin-top: 18px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.empty-state {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border-radius: 20px;
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+@media (max-width: 930px) {
+  .search-box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .hero {
+    padding: 24px 18px;
+  }
+
+  .search-box {
+    grid-template-columns: 1fr;
+  }
+
+  .buy-card {
+    border-radius: 20px;
+  }
+}
+</style>
+</head>
+
+<body>
+  <!-- navbar -->
+   <div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+
+<section class="hero">
+  <h1>Mua bán bất động sản</h1>
+  <p>Đất nền • Nhà phố • Căn hộ • Biệt thự</p>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Tìm theo tên...">
+
+    <select id="provinceFilter">
+      <option value="">Tất cả tỉnh</option>
+      <option value="TP.HCM">TP.HCM</option>
+      <option value="Hà Nội">Hà Nội</option>
+      <option value="Đà Nẵng">Đà Nẵng</option>
+      <option value="Bình Dương">Bình Dương</option>
+    </select>
+
+    <select id="typeFilter">
+      <option value="">Loại hình</option>
+      <option value="Đất">Đất</option>
+      <option value="Nhà">Nhà</option>
+      <option value="Căn hộ">Căn hộ</option>
+    </select>
+
+    <button onclick="filterProperties()">Tìm kiếm</button>
+  </div>
+</section>
+
+<section class="buy-section">
+  <h2>Danh sách bất động sản đang bán</h2>
+  <div class="buy-list" id="buyList"></div>
+</section>
+
+<script>
+
+/* ================= LẤY DỮ LIỆU ================= */
+let properties = JSON.parse(localStorage.getItem("sellPosts")) || [];
+
+/* ================= RENDER ================= */
+function renderProperties(list) {
+  const buyList = document.getElementById("buyList");
+  buyList.innerHTML = "";
+
+  if (list.length === 0) {
+    buyList.innerHTML = "<p>Chưa có bài đăng nào.</p>";
+    return;
+  }
+
+  list.forEach(item => {
+
+    const imageUrl = (item.images && item.images.length > 0)
+      ? item.images[0]
+      : "https://via.placeholder.com/260x180";
+
+    const card = document.createElement("div");
+    card.className = "buy-card";
+
+    card.innerHTML = `
+      <img src="${imageUrl}">
+      <div class="buy-info">
+        <h3>${item.title}</h3>
+        <div class="meta-row">
+          <span class="meta-pill">${item.propertyType || 'Khác'}</span>
+          <span class="meta-pill">${item.province || 'Unknown'}</span>
+        </div>
+        <p>${item.district ? 'Quận/Huyện: ' + item.district : 'Chưa có vị trí chi tiết'}</p>
+        <div class="price">${item.price || 'Liên hệ'}</div>
+      </div>
+    `;
+
+    // 👉 LƯU ID BÀI ĐANG CHỌN
+    card.addEventListener("click", () => {
+      localStorage.setItem("selectedPostId", item.id);
+      window.location.href = "detail.html";
+    });
+
+    buyList.appendChild(card);
+  });
+}
+/* ================= FILTER ================= */
+function filterProperties() {
+  const search = document.getElementById("searchInput").value.toLowerCase();
+  const province = document.getElementById("provinceFilter").value;
+  const type = document.getElementById("typeFilter").value;
+
+  const filtered = properties.filter(item =>
+    (item.title.toLowerCase().includes(search)) &&
+    (province === "" || item.province === province) &&
+    (type === "" || item.propertyType === type)
+  );
+
+  renderProperties(filtered);
+}
+
+/* ================= LOAD BAN ĐẦU ================= */
+renderProperties(properties);
+
+</script>
+
+</body>
+</html>

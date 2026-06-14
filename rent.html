@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Thuê | Bất động sản</title>
+
+<style>
+.filter-box{
+display:flex;
+gap:12px;
+justify-content:center;
+margin-top:20px;
+flex-wrap:wrap;
+}
+
+.filter-box select{
+padding:12px;
+border-radius:10px;
+border:1px solid #e5e7eb;
+}
+
+.filter-box button{
+padding:12px 20px;
+border:none;
+background:var(--accent);
+color:white;
+border-radius:10px;
+cursor:pointer;
+}
+:root {
+  --primary: #0f2a44;
+  --accent: #2563eb;
+  --bg: #f4f6fa;
+  --text: #374151;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+
+/* ===== HERO (giống home) ===== */
+.hero {
+  max-width: 1200px;
+  margin: 60px auto 30px;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 34px;
+  color: var(--primary);
+}
+
+.hero p {
+  color: #6b7280;
+  margin: 14px 0 26px;
+}
+
+.search-box {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.search-box input {
+  width: 360px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+
+.search-box button {
+  padding: 14px 22px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+/* ===== DANH SÁCH THUÊ ===== */
+.rent-section {
+  max-width: 1200px;
+  margin: 40px auto 70px;
+  padding: 0 20px;
+}
+
+.rent-section h2 {
+  font-size: 22px;
+  color: var(--primary);
+  margin-bottom: 24px;
+}
+
+.rent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rent-card {
+  display: flex;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0,0,0,.06);
+  transition: .2s;
+  cursor: pointer;
+}
+
+.rent-card:hover {
+  transform: translateY(-4px);
+}
+
+.rent-card img {
+  width: 260px;
+  height: 180px;
+  object-fit: cover;
+}
+
+.rent-info {
+  padding: 20px;
+  flex: 1;
+}
+
+.rent-info h3 {
+  margin: 0 0 10px;
+  color: var(--primary);
+}
+
+.rent-info p {
+  margin: 6px 0;
+  color: #6b7280;
+}
+
+.price {
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 10px;
+}
+
+@media (max-width: 768px) {
+  .nav-menu {
+    display: none;
+  }
+
+  .rent-card {
+    flex-direction: column;
+  }
+
+  .rent-card img {
+    width: 100%;
+  }
+}
+</style>
+</head>
+
+<body>
+ 
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<section class="hero">
+  <h1>Cho thuê bất động sản</h1>
+  <p>Căn hộ • Nhà phố • Mặt bằng • Văn phòng</p>
+
+<div class="filter-box">
+
+<select id="filterProvince">
+<option value="">Tất cả tỉnh</option>
+<option value="TP.HCM">TP.HCM</option>
+<option value="Hà Nội">Hà Nội</option>
+<option value="Đà Nẵng">Đà Nẵng</option>
+<option value="Bình Dương">Bình Dương</option>
+</select>
+
+<select id="filterType">
+<option value="">Tất cả loại</option>
+<option value="Đất">Đất</option>
+<option value="Nhà">Nhà</option>
+<option value="Căn hộ">Căn hộ</option>
+<option value="Phòng trọ">Phòng trọ</option>
+</select>
+
+<select id="filterPrice">
+<option value="">Tất cả giá</option>
+<option value="5">Dưới 5 triệu</option>
+<option value="10">Dưới 10 triệu</option>
+<option value="20">Dưới 20 triệu</option>
+</select>
+
+<button onclick="filterPosts()">Lọc</button>
+
+</div>
+</section>
+
+<section class="rent-section">
+  <h2>Danh sách bất động sản cho thuê</h2>
+
+  <div class="rent-list" id="rentList">
+
+    <div class="rent-card">
+      <img src="https://images.unsplash.com/photo-1560185007-c5ca9d2c014d">
+      <div class="rent-info">
+        <h3>Căn hộ 2 phòng ngủ - Quận 7</h3>
+        <p>Diện tích: 75m²</p>
+        <p>Full nội thất cao cấp</p>
+        <div class="price">15 triệu / tháng</div>
+      </div>
+    </div>
+
+    <div class="rent-card">
+      <img src="https://images.unsplash.com/photo-1570129477492-45c003edd2be">
+      <div class="rent-info">
+        <h3>Nhà nguyên căn - Bình Thạnh</h3>
+        <p>Diện tích: 120m²</p>
+        <p>4 phòng ngủ, 3 WC</p>
+        <div class="price">22 triệu / tháng</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<script>
+// ====== KIỂM TRA ĐĂNG NHẬP ======
+const isLoggedIn = localStorage.getItem("isLoggedIn");
+if (isLoggedIn !== "true") {
+  window.location.href = "login.html";
+}
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser")) || {};
+
+// ====== HIỂN THỊ USER TRÊN NAVBAR (nếu navbar có id tương ứng) ======
+const displayName = currentUser.fullname || currentUser.username || "User";
+
+const userNameEl = document.getElementById("userName");
+const avatarBox = document.getElementById("userAvatar");
+const userBox = document.getElementById("userBox");
+
+if (userNameEl) userNameEl.innerText = displayName;
+
+if (avatarBox) {
+  if (currentUser.avatar && currentUser.avatar.trim() !== "") {
+    avatarBox.innerHTML = `<img src="${currentUser.avatar}" alt="avatar">`;
+  } else {
+    avatarBox.innerText = displayName.charAt(0).toUpperCase();
+  }
+}
+
+if (userBox) {
+  userBox.addEventListener("click", () => {
+    window.location.href = "profile.html";
+  });
+}
+
+// ====== LẤY BÀI ĐĂNG CHO THUÊ ======
+const rentPosts = JSON.parse(localStorage.getItem("rentPosts")) || [];
+
+const rentList = document.getElementById("rentList");
+
+rentList.innerHTML = "";
+
+if (rentPosts.length === 0) {
+  rentList.innerHTML = "<p>Chưa có bài đăng cho thuê.</p>";
+} else {
+
+  rentPosts.slice().reverse().forEach(post => {
+
+    const card = document.createElement("div");
+    card.className = "rent-card";
+
+    const image = post.images && post.images.length > 0
+      ? post.images[0]
+      : "https://images.unsplash.com/photo-1560185007-c5ca9d2c014d";
+
+    card.innerHTML = `
+      <img src="${image}">
+
+      <div class="rent-info">
+        <h3>${post.title}</h3>
+        <p>${post.propertyType} • ${post.district}, ${post.province}</p>
+        <p>${post.description}</p>
+        <div class="price">${post.price}</div>
+      </div>
+    `;
+
+    card.onclick = () => {
+      localStorage.setItem("rentDetail", JSON.stringify(post));
+      window.location.href = "detail_rent.html";
+    };
+
+    rentList.appendChild(card);
+
+  });
+
+}
+</script>
+
+</body>
+</html>

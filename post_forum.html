@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Đăng bài viết</title>
+
+<script src="https://cdn.tiny.cloud/1/mmoz8hxafxvd2ndd0r499a51ycfk9roianwjgort8mqaos1m/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+
+
+<style>
+
+body{
+font-family:Segoe UI,system-ui;
+background:#f4f6fa;
+margin:0;
+padding:40px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 10px 25px rgba(0,0,0,.08);
+}
+
+h2{
+margin-top:0;
+color:#0f2a44;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-bottom:15px;
+border-radius:8px;
+border:1px solid #ddd;
+font-size:15px;
+}
+
+button{
+margin-top:20px;
+padding:14px 22px;
+border:none;
+background:#2563eb;
+color:white;
+border-radius:8px;
+font-size:15px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<div class="container">
+
+<h2>Đăng bài lên Forum</h2>
+
+<input type="text" id="title" placeholder="Tiêu đề bài viết">
+
+<textarea id="editor"></textarea>
+
+<button onclick="publishPost()">Đăng bài</button>
+
+</div>
+
+<script type="module">
+import { addPost } from "./firebaseconfig.js";
+
+/* ===== TinyMCE ===== */
+tinymce.init({
+  selector: '#editor',
+  height: 400,
+  menubar: false,
+  plugins: 'link image lists table code',
+  toolbar: 'undo redo | bold italic underline | bullist numlist | link image | code'
+});
+
+/* ===== Đăng bài ===== */
+async function publishPost() {
+  const title = document.getElementById("title").value.trim();
+  const content = tinymce.get("editor").getContent();
+
+  if (!title || !content) {
+    alert("Vui lòng nhập tiêu đề và nội dung");
+    return;
+  }
+
+  const currentUser = JSON.parse(localStorage.getItem("currentUser")) || {};
+
+  const submitBtn = document.querySelector("button");
+  const originalText = submitBtn.innerText;
+  submitBtn.innerText = "Đang xử lý...";
+  submitBtn.disabled = true;
+
+  try {
+    const newPost = {
+      type: "forum",
+      title: title,
+      content: content,
+      userId: currentUser.uid,
+      author: currentUser.fullname || currentUser.email || "Ẩn danh",
+      status: "active"
+    };
+
+    // Save to Firestore
+    const result = await addPost(newPost);
+
+    if (result.success) {
+      alert("Đăng bài thành công");
+      window.location.href = "forum.html";
+    } else {
+      alert("Lỗi khi lưu bài: " + result.error);
+    }
+  } catch (error) {
+    alert("Lỗi: " + error.message);
+  } finally {
+    submitBtn.innerText = originalText;
+    submitBtn.disabled = false;
+  }
+}
+
+// Make it globally available
+window.publishPost = publishPost;
+</script>
+
+</body>
+</html>

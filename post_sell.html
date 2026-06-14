@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Đăng bán | RealEstate</title>
+
+<script src="https://cdn.tiny.cloud/1/mmoz8hxafxvd2ndd0r499a51ycfk9roianwjgort8mqaos1m/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+
+<style>
+:root {
+  --primary: #0f2a44;
+  --accent: #2563eb;
+  --bg: #f4f6fa;
+  --text: #374151;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body { margin: 0; background: var(--bg); }
+
+
+.form-container {
+  max-width: 900px;
+  margin: 50px auto;
+  background: #fff;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 10px 25px rgba(0,0,0,.06);
+}
+
+.form-container h2 { margin-bottom: 20px; color: var(--primary); }
+
+.form-group { margin-bottom: 20px; }
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+#preview img {
+  width:120px;
+  height:90px;
+  object-fit:cover;
+  border-radius:8px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<div class="form-container">
+  <h2>Đăng bán bất động sản</h2>
+
+  <form id="sellForm">
+
+    <div class="form-group">
+      <label>Tiêu đề</label>
+      <input type="text" id="title" required>
+    </div>
+
+    <div class="form-group">
+      <label>Mô tả chi tiết</label>
+      <textarea id="description"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Loại bất động sản</label>
+      <select id="propertyType">
+        <option value="Nhà">Nhà</option>
+        <option value="Đất">Đất</option>
+        <option value="Căn hộ">Căn hộ</option>
+        <option value="Biệt thự">Biệt thự</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Tỉnh / Thành</label>
+      <select id="province" required>
+        <option value="TP.HCM">TP.HCM</option>
+        <option value="Hà Nội">Hà Nội</option>
+        <option value="Đà Nẵng">Đà Nẵng</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Quận / Huyện</label>
+      <select id="district" required>
+        <option value="">-- Chọn quận/huyện --</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Hình ảnh bất động sản (bắt buộc)</label>
+      <input type="file" id="images" accept="image/*" multiple required>
+      <div id="preview" style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;"></div>
+    </div>
+
+    <button type="submit" class="submit-btn">Gửi bài đăng</button>
+  </form>
+</div>
+
+<script type="module">
+import { addPost, uploadImage, getCurrentUser } from "./firebaseconfig.js";
+
+const isLoggedIn = localStorage.getItem("isLoggedIn");
+if (isLoggedIn !== "true") window.location.href = "login.html";
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+tinymce.init({ selector: '#description', height: 300 });
+
+/* ===== District Data ===== */
+const districtsData = {
+  "TP.HCM": ["Quận 1","Quận 3","Quận 7","Bình Thạnh","Thủ Đức"],
+  "Hà Nội": ["Ba Đình","Hoàn Kiếm","Cầu Giấy","Thanh Xuân"],
+  "Đà Nẵng": ["Hải Châu","Sơn Trà","Ngũ Hành Sơn"]
+};
+
+const provinceSelect = document.getElementById("province");
+const districtSelect = document.getElementById("district");
+
+provinceSelect.addEventListener("change", function () {
+  districtSelect.innerHTML = '<option value="">-- Chọn quận/huyện --</option>';
+  districtsData[this.value].forEach(d => {
+    const option = document.createElement("option");
+    option.value = d;
+    option.textContent = d;
+    districtSelect.appendChild(option);
+  });
+});
+
+provinceSelect.dispatchEvent(new Event("change"));
+
+/* ===== Image Upload ===== */
+const imageInput = document.getElementById("images");
+const previewContainer = document.getElementById("preview");
+let selectedFiles = [];
+
+imageInput.addEventListener("change", function () {
+  previewContainer.innerHTML = "";
+  selectedFiles = Array.from(this.files);
+
+  selectedFiles.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement("img");
+      img.src = e.target.result;
+      previewContainer.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
+/* ===== SAVE POST WITH FIREBASE ===== */
+document.getElementById("sellForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  if (selectedFiles.length === 0) {
+    alert("Vui lòng tải lên ít nhất 1 hình ảnh!");
+    return;
+  }
+
+  const submitBtn = this.querySelector("button");
+  const originalText = submitBtn.innerText;
+  submitBtn.innerText = "Đang xử lý...";
+  submitBtn.disabled = true;
+
+  try {
+    // Upload images to Firebase Storage
+    const imageUrls = [];
+    for (let file of selectedFiles) {
+      const result = await uploadImage(file, "posts/sell");
+      if (result.success) {
+        imageUrls.push(result.url);
+      }
+    }
+
+    if (imageUrls.length === 0) {
+      alert("Không thể tải ảnh lên. Vui lòng thử lại!");
+      submitBtn.innerText = originalText;
+      submitBtn.disabled = false;
+      return;
+    }
+
+    // Create post object
+    const newPost = {
+      type: "sell",
+      userId: currentUser.uid,
+      username: currentUser.fullname || currentUser.email,
+      title: document.getElementById("title").value.trim(),
+      description: tinymce.get("description").getContent(),
+      propertyType: document.getElementById("propertyType").value,
+      province: provinceSelect.value,
+      district: districtSelect.value,
+      images: imageUrls,
+      status: "active"
+    };
+
+    // Save to Firestore
+    const result = await addPost(newPost);
+
+    if (result.success) {
+      alert("Đăng bài thành công!");
+      this.reset();
+      tinymce.get("description").setContent("");
+      previewContainer.innerHTML = "";
+      selectedFiles = [];
+    } else {
+      alert("Lỗi khi lưu bài: " + result.error);
+    }
+  } catch (error) {
+    alert("Lỗi: " + error.message);
+  } finally {
+    submitBtn.innerText = originalText;
+    submitBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
