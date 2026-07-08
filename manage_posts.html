@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Quản lý bài đăng | Bất động sản</title>
+<style>
+:root {
+  --primary: #0f2a44;
+  --accent: #2563eb;
+  --danger: #ef4444;
+  --success: #10b981;
+  --bg: #f4f6fa;
+}
+body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); margin: 0; }
+.container { max-width: 1100px; margin: 40px auto; padding: 20px; }
+h1, h2 { color: var(--primary); }
+
+/* Form Style */
+.post-form { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 30px; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; font-weight: 600; margin-bottom: 5px; color: var(--primary); }
+.form-control { width: 100%; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; box-sizing: border-box; }
+.btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: white; }
+.btn-primary { background: var(--accent); }
+.btn-danger { background: var(--danger); }
+.btn-secondary { background: #6b7280; }
+
+/* Table Style */
+.table-responsive { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 15px; border-bottom: 1px solid #e5e7eb; }
+th { background: #f8fafc; color: var(--primary); }
+.action-btns { display: flex; gap: 8px; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.badge { padding: 4px 8px; border-radius: 999px; font-size: 12px; color: white; }
+.bg-warning { background: #f59e0b; }
+.bg-success { background: var(--success); }
+</style>
+</head>
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+<script>loadNavbar();</script>
+
+<div class="container">
+  <h1>Quản lý bài đăng của bạn</h1>
+  <hr style="border: 1px solid #e5e7eb; margin-bottom: 30px;">
+
+  <!-- Form Thêm / Sửa Bài Viết -->
+  <div class="post-form">
+    <h2 id="formTitle">Thêm bài đăng mới</h2>
+    <form id="postForm">
+      <!-- Hidden Input để lưu ID khi sửa bài -->
+      <input type="hidden" id="postId">
+
+      <div class="form-group">
+        <label for="postTitle">Tiêu đề</label>
+        <input type="text" id="postTitle" class="form-control" placeholder="Nhập tiêu đề bài đăng..." required>
+      </div>
+
+      <div class="form-group">
+        <label for="postType">Phân loại bài đăng</label>
+        <select id="postType" class="form-control" required>
+          <option value="sell">Mua bán (Sell)</option>
+          <option value="rent">Cho thuê (Rent)</option>
+          <option value="forum">Diễn đàn (Forum)</option>
+          <option value="news">Tin tức (News)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="postPrice">Giá (Dành cho mua bán / thuê)</label>
+        <input type="text" id="postPrice" class="form-control" placeholder="Ví dụ: 5 triệu/tháng, 2 tỷ...">
+      </div>
+
+      <div class="form-group">
+        <label for="postProvince">Tỉnh / Thành phố</label>
+        <select id="postProvince" class="form-control">
+          <option value="">-- Chọn Tỉnh/Thành --</option>
+          <option value="TP.HCM">TP.HCM</option>
+          <option value="Hà Nội">Hà Nội</option>
+          <option value="Đà Nẵng">Đà Nẵng</option>
+          <option value="Bình Dương">Bình Dương</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="postDescription">Nội dung / Mô tả chi tiết</label>
+        <textarea id="postDescription" class="form-control" rows="4" placeholder="Nhập mô tả chi tiết bất động sản..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="postImage">Hình ảnh bài đăng</label>
+        <input type="file" id="postImage" class="form-control" accept="image/*">
+        <input type="hidden" id="postImageUrl"> <!-- Lưu chuỗi Base64 ẩn -->
+      </div>
+
+      <div class="action-btns">
+        <button type="submit" class="btn btn-primary" id="btnSubmit">Đăng bài</button>
+        <button type="button" class="btn btn-secondary" id="btnCancel" style="display: none;" onclick="resetForm()">Hủy sửa</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Danh sách bài viết đã đăng -->
+  <h2>Danh sách bài viết của bạn</h2>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Tiêu đề</th>
+          <th>Phân loại</th>
+          <th>Giá</th>
+          <th>Khu vực</th>
+          <th>Trạng thái</th>
+          <th>Hành động</th>
+        </tr>
+      </thead>
+      <tbody id="myPostsTable">
+        <tr>
+          <td colspan="6" style="text-align: center;">Đang tải danh sách bài viết...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script type="module">
+import { addPost, getPostsByUserId, updatePost, deletePost, uploadImage } from "./firebaseconfig.js";
+
+// Lấy thông tin user hiện tại từ localStorage
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+if (!currentUser || localStorage.getItem("isLoggedIn") !== "true") {
+  window.location.href = "login.html";
+}
+
+let userPosts = [];
+
+// --- 1. XỬ LÝ ẢNH SANG BASE64 ---
+document.getElementById("postImage").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    const result = await uploadImage(file);
+    if (result.success) {
+      document.getElementById("postImageUrl").value = result.url; // url chứa chuỗi base64 đã nén
+    } else {
+      alert("Lỗi xử lý ảnh: " + result.error);
+    }
+  }
+});
+
+// --- 2. TẢI DANH SÁCH BÀI VIẾT CỦA USER ---
+async function loadMyPosts() {
+  const tbody = document.getElementById("myPostsTable");
+  // Gọi hàm lấy bài viết theo uid của User hiện tại
+  const result = await getPostsByUserId(currentUser.uid); 
+
+  if (!result.success) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:red;">Lỗi: ${result.error}</td></tr>`;
+    return;
+  }
+
+  userPosts = result.posts;
+  tbody.innerHTML = "";
+
+  if (userPosts.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Bạn chưa đăng bài viết nào.</td></tr>`;
+    return;
+  }
+
+  userPosts.forEach(post => {
+    const tr = document.createElement("tr");
+    
+    // Badge trạng thái duyệt bài
+    const statusBadge = post.status === "approved" 
+      ? `<span class="badge bg-success">Đã duyệt</span>` 
+      : `<span class="badge bg-warning">Chờ duyệt</span>`;
+
+    tr.innerHTML = `
+      <td><strong>${post.title || "(Không tiêu đề)"}</strong></td>
+      <td><span style="text-transform: uppercase; font-size:12px;">${post.type}</span></td>
+      <td>${post.price || "Liên hệ"}</td>
+      <td>${post.province || "Chưa cập nhật"}</td>
+      <td>${statusBadge}</td>
+      <td class="action-btns">
+        <button class="btn btn-primary btn-sm" onclick="window.editPostInline('${post.id}')">Sửa</button>
+        <button class="btn btn-danger btn-sm" onclick="window.deletePostConfirm('${post.id}')">Xóa</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// --- 3. THÊM HOẶC CẬP NHẬT BÀI VIẾT (SUBMIT FORM) ---
+document.getElementById("postForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  
+  const id = document.getElementById("postId").value;
+  const title = document.getElementById("postTitle").value;
+  const type = document.getElementById("postType").value;
+  const price = document.getElementById("postPrice").value;
+  const province = document.getElementById("postProvince").value;
+  const description = document.getElementById("postDescription").value;
+  const imageUrl = document.getElementById("postImageUrl").value;
+
+  // Xây dựng Object Dữ liệu bài đăng chuẩn cấu trúc hệ thống của bạn
+  const postData = {
+    title,
+    type,
+    price,
+    province,
+    description,
+    userId: currentUser.uid,
+    author: currentUser.fullname || currentUser.email,
+    status: "pending", // Đăng bài mới/Sửa bài đưa về trạng thái chờ duyệt
+  };
+
+  // Nếu bài đăng có hình ảnh, map vào đúng thuộc tính của từng giao diện tin tức/tin bán lẻ
+  if (imageUrl) {
+    postData.thumbnail = imageUrl; // Dành cho news.html
+    postData.images = [imageUrl];   // Dành cho detail.html/detail_rent.html
+  }
+
+  let result;
+  if (id) {
+    // Thực hiện CẬP NHẬT (SỬA BÀI)
+    result = await updatePost(id, postData);
+  } else {
+    // Thực hiện THÊM MỚI BÀI ĐĂNG
+    result = await addPost(postData);
+  }
+
+  if (result.success) {
+    alert(id ? "Cập nhật bài viết thành công!" : "Đăng bài thành công! Vui lòng đợi Admin duyệt.");
+    resetForm();
+    loadMyPosts();
+  } else {
+    alert("Có lỗi xảy ra: " + result.error);
+  }
+});
+
+// --- 4. CHUẨN BỊ DỮ LIỆU ĐỂ SỬA (ĐƯA LÊN FORM) ---
+window.editPostInline = function(id) {
+  const post = userPosts.find(p => p.id === id);
+  if (!post) return;
+
+  document.getElementById("postId").value = post.id;
+  document.getElementById("postTitle").value = post.title || "";
+  document.getElementById("postType").value = post.type || "sell";
+  document.getElementById("postPrice").value = post.price || "";
+  document.getElementById("postProvince").value = post.province || "";
+  document.getElementById("postDescription").value = post.description || "";
+  document.getElementById("postImageUrl").value = post.thumbnail || (post.images ? post.images[0] : "");
+
+  // Thay đổi giao diện Form sang chế độ "Cập nhật"
+  document.getElementById("formTitle").innerText = "Chỉnh sửa bài đăng";
+  document.getElementById("btnSubmit").innerText = "Cập nhật thay đổi";
+  document.getElementById("btnCancel").style.display = "inline-block";
+  
+  // Cuộn mượt lên khu vực form
+  document.querySelector(".post-form").scrollIntoView({ behavior: 'smooth' });
+};
+
+// --- 5. XÓA BÀI VIẾT ---
+window.deletePostConfirm = async function(id) {
+  if (confirm("Bạn có chắc chắn muốn xóa bài viết này không? Hành động này không thể hoàn tác.")) {
+    const result = await deletePost(id);
+    if (result.success) {
+      alert("Đã xóa bài viết thành công!");
+      loadMyPosts();
+    } else {
+      alert("Lỗi khi xóa: " + result.error);
+    }
+  }
+};
+
+// --- 6. RESET FORM ---
+window.resetForm = function() {
+  document.getElementById("postForm").reset();
+  document.getElementById("postId").value = "";
+  document.getElementById("postImageUrl").value = "";
+  document.getElementById("formTitle").innerText = "Thêm bài đăng mới";
+  document.getElementById("btnSubmit").innerText = "Đăng bài";
+  document.getElementById("btnCancel").style.display = "none";
+};
+
+// Khởi tạo chạy ban đầu
+loadMyPosts();
+</script>
+
+</body>
+</html>

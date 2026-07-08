@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Debug Posts</title>
+</head>
+<body>
+    <div id="output">Loading all posts...</div>
+    <script type="module">
+        import { getAllPosts, deletePost, addPost } from "./firebaseconfig.js";
+        
+        async function run() {
+            const result = await getAllPosts();
+            if (result.success) {
+                const posts = result.posts;
+                const output = document.getElementById("output");
+                output.innerHTML = "<h1>All Posts</h1><pre>" + JSON.stringify(posts, null, 2) + "</pre>";
+                console.log("ALL_POSTS_DATA:", posts);
+            } else {
+                console.error("Error fetching posts:", result.error);
+            }
+        }
+        run();
+    </script>
+</body>
+</html>

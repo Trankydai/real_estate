@@ -1,8 +1,7 @@
 // Firebase Configuration - Consolidated Config File
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
+import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // Firebase Config
 const firebaseConfig = {
@@ -19,29 +18,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 export const db = getFirestore(app);
-const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
-
-function normalizeUserProfile(userData = {}, fallback = {}) {
-  const mergedUser = {
-    ...fallback,
-    ...userData,
-  };
-
-  const isAdminEmail = String(mergedUser.email || "").toLowerCase() === "admin@gmail.com";
-  const isAdmin = mergedUser.isAdmin === true || mergedUser.role === "admin" || isAdminEmail;
-
-  return {
-    ...mergedUser,
-    isAdmin,
-    verifyStatus: isAdmin ? "approved" : (mergedUser.verifyStatus || "pending"),
-  };
-}
-
-export function isAdminUser(userData = {}) {
-  const isAdminEmail = String(userData.email || "").toLowerCase() === "admin@gmail.com";
-  return userData.isAdmin === true || userData.role === "admin" || isAdminEmail;
-}
 
 // ============ AUTHENTICATION ============
 
@@ -52,26 +29,26 @@ export async function registerUser(email, password, fullname, avatar = "") {
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
-    const userData = normalizeUserProfile({
+
+    const userData = {
       uid: user.uid,
       email: email,
       fullname: fullname,
       avatar: avatar,
-      isAdmin: false,
-      verifyStatus: "pending",
-    });
-    
-    // Lưu thông tin người dùng vào Firestore
-    await addDoc(collection(db, "users"), {
-      ...userData,
+      verifyStatus: "none",
       createdAt: new Date(),
       updatedAt: new Date()
-    });
-    
+    };
+
+    // QUAN TRỌNG: dùng email làm Document ID, đồng bộ với profile.html/admin.html
+    // (trước đây dùng addDoc với ID ngẫu nhiên -> tạo ra 2 document khác nhau cho
+    // cùng 1 user, khiến dữ liệu duyệt CCCD không bao giờ được đọc lại đúng).
+    await setDoc(doc(db, "users", email), userData);
+
     // Lưu vào localStorage cho offline
     localStorage.setItem("currentUser", JSON.stringify(userData));
     localStorage.setItem("isLoggedIn", "true");
-    
+
     return { success: true, user };
   } catch (error) {
     return { success: false, error: error.message };
@@ -85,20 +62,17 @@ export async function loginUser(email, password) {
   try {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
-    
-    // Lấy thông tin từ Firestore
-    const q = query(collection(db, "users"), where("uid", "==", user.uid));
-    const querySnapshot = await getDocs(q);
-    let userData = normalizeUserProfile({ uid: user.uid, email: user.email });
-    
-    querySnapshot.forEach((doc) => {
-      userData = normalizeUserProfile(doc.data(), { uid: user.uid, email: user.email });
-    });
-    
+
+    // Đọc trực tiếp document theo email (ID chuẩn hoá) để luôn lấy dữ liệu mới nhất
+    const userDocSnap = await getDoc(doc(db, "users", user.email));
+    const userData = userDocSnap.exists()
+      ? userDocSnap.data()
+      : { uid: user.uid, email: user.email, verifyStatus: "none" };
+
     // Lưu vào localStorage
     localStorage.setItem("currentUser", JSON.stringify(userData));
     localStorage.setItem("isLoggedIn", "true");
-    
+
     return { success: true, user };
   } catch (error) {
     return { success: false, error: error.message };
@@ -112,38 +86,34 @@ export async function loginWithGoogle() {
   try {
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
-    
-    // Kiểm tra xem user đã tồn tại trong Firestore chưa
-    const q = query(collection(db, "users"), where("uid", "==", user.uid));
-    const querySnapshot = await getDocs(q);
-    
-    let userData = normalizeUserProfile({
-      uid: user.uid,
-      email: user.email,
-      fullname: user.displayName || "",
-      avatar: user.photoURL || "",
-      isAdmin: false,
-      verifyStatus: "pending",
-    });
-    
-    // Nếu user mới, thêm vào Firestore
-    if (querySnapshot.empty) {
-      await addDoc(collection(db, "users"), {
-        ...userData,
+
+    // QUAN TRỌNG: dùng email làm Document ID, đồng bộ với profile.html/admin.html
+    const userDocRef = doc(db, "users", user.email);
+    const userDocSnap = await getDoc(userDocRef);
+
+    let userData;
+
+    if (!userDocSnap.exists()) {
+      // User mới -> tạo document mới với ID = email
+      userData = {
+        uid: user.uid,
+        email: user.email,
+        fullname: user.displayName || "",
+        avatar: user.photoURL || "",
+        verifyStatus: "none",
         createdAt: new Date(),
         updatedAt: new Date()
-      });
+      };
+      await setDoc(userDocRef, userData);
     } else {
-      // Cập nhật thông tin nếu user đã tồn tại
-      querySnapshot.forEach((doc) => {
-        userData = normalizeUserProfile(doc.data(), userData);
-      });
+      // User đã tồn tại -> lấy đúng dữ liệu mới nhất (kể cả verifyStatus đã duyệt)
+      userData = userDocSnap.data();
     }
-    
+
     // Lưu vào localStorage
     localStorage.setItem("currentUser", JSON.stringify(userData));
     localStorage.setItem("isLoggedIn", "true");
-    
+
     return { success: true, user };
   } catch (error) {
     return { success: false, error: error.message };
@@ -289,42 +259,51 @@ export async function deletePost(postId) {
   }
 }
 
-// ============ FILE STORAGE ============
+// ============ IMAGE (lưu Base64 vào Firestore, không dùng Storage) ============
 
-/**
- * Tải ảnh lên Storage
- */
-export async function uploadImage(file, folderName = "posts") {
+// Nén ảnh xuống tối đa maxPx pixel chiều dài/rộng, quality JPEG 0-1
+function compressImageToBase64(file, maxPx = 900, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Không đọc được file"));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Không load được ảnh"));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxPx || height > maxPx) {
+          if (width >= height) { height = Math.round(height * maxPx / width); width = maxPx; }
+          else { width = Math.round(width * maxPx / height); height = maxPx; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function uploadImage(file, _folderName = "posts") {
   try {
-    const timestamp = Date.now();
-    const fileName = `${folderName}/${timestamp}_${file.name}`;
-    const storageRef = ref(storage, fileName);
-    
-    const snapshot = await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(snapshot.ref);
-    
-    return { success: true, url: downloadURL };
+    const base64 = await compressImageToBase64(file);
+    return { success: true, url: base64 };
   } catch (error) {
     return { success: false, error: error.message };
   }
 }
 
+// Ảnh base64 lưu trong document Firestore nên không cần xóa riêng
+export async function deleteImage(_imageUrl) {
+  return { success: true };
+}
 /**
- * Xóa ảnh khỏi Storage
+ * Kiểm tra người dùng có phải admin không
  */
-export async function deleteImage(imageUrl) {
-  try {
-    // Chuyển URL thành path
-    const decodedUrl = decodeURIComponent(imageUrl);
-    const startIndex = decodedUrl.indexOf("/o/") + 3;
-    const endIndex = decodedUrl.indexOf("?");
-    const filePath = decodedUrl.substring(startIndex, endIndex);
-    
-    const imageRef = ref(storage, filePath);
-    await deleteObject(imageRef);
-    
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
+export function isAdminUser(user) {
+  // Bạn có thể đổi sang email admin của bạn
+  return user && (user.email === "admin@gmail.com" || user.isAdmin === true); 
 }

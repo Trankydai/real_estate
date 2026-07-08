@@ -147,7 +147,7 @@ async function submitPost() {
       price,
       description,
       images: imageUrls,
-      status: "available",
+      status: "pending",
       owner: currentUser?.fullname || currentUser?.email,
       phone: currentUser.phone || ""
     };

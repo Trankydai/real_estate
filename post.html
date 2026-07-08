@@ -5,7 +5,6 @@
   <link rel="stylesheet" href="styles.css">
   <title>Đăng bài tin tức</title>
 
-  <!-- TinyMCE CDN -->
   <script src="https://cdn.tiny.cloud/1/mmoz8hxafxvd2ndd0r499a51ycfk9roianwjgort8mqaos1m/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
 
   <style>
@@ -61,7 +60,14 @@
   <button type="submit">Đăng bài</button>
 </form>
 
-<script>
+<script type="module">
+import { addPost, uploadImage } from "./firebaseconfig.js";
+
+// ====== KIỂM TRA ĐĂNG NHẬP ======
+if (localStorage.getItem("isLoggedIn") !== "true") {
+  window.location.href = "login.html";
+}
+
 let editor;
 
 // Khởi tạo TinyMCE
@@ -88,7 +94,7 @@ tinymce.init({
 
 const form = document.getElementById("newsForm");
 
-// Tự động lưu bản nháp
+// Tự động lưu bản nháp (chỉ là nháp tạm trên máy, không phải bài đăng thật)
 setInterval(() => {
   if (!editor) return;
 
@@ -101,45 +107,62 @@ setInterval(() => {
   localStorage.setItem("newsDraft", JSON.stringify(draft));
 }, 3000);
 
-// Xử lý đăng bài
-form.addEventListener("submit", function (e) {
+// Xử lý đăng bài -> lưu vào Firestore (collection "posts", type: "news")
+form.addEventListener("submit", async function (e) {
   e.preventDefault();
 
   const title = document.getElementById("title").value.trim();
   const category = document.getElementById("category").value;
   const file = document.getElementById("thumbnail").files[0];
   const content = editor.getContent();
-  const status = "pending"
+
   if (!title || !category || !file || !content) {
     alert("Vui lòng nhập đầy đủ thông tin!");
     return;
   }
 
-  const reader = new FileReader();
-  reader.onload = function () {
+  const submitBtn = form.querySelector("button");
+  const originalText = submitBtn.innerText;
+  submitBtn.innerText = "Đang xử lý...";
+  submitBtn.disabled = true;
 
-    const news = {
-      id: Date.now(),
+  try {
+    // Tải ảnh đại diện lên Firebase Storage (thay vì nhúng base64 trực tiếp vào Firestore,
+    // vốn dễ vượt giới hạn 1MB/document và làm app chậm đi)
+    const uploadResult = await uploadImage(file, "posts/news");
+    if (!uploadResult.success) {
+      alert("Không thể tải ảnh đại diện lên. Vui lòng thử lại!");
+      return;
+    }
+
+    const currentUser = JSON.parse(localStorage.getItem("currentUser")) || {};
+
+    const newsPost = {
+      type: "news",
       title,
       category,
-      thumbnail: reader.result,
+      thumbnail: uploadResult.url,
       content,
-      status,
-      createdAt: new Date().toLocaleString()
+      author: currentUser.fullname || currentUser.email || "Ẩn danh",
+      // Cần Admin duyệt trước khi hiển thị công khai ở trang chủ
+      status: "pending"
     };
 
-    let newsList = JSON.parse(localStorage.getItem("newsList")) || [];
-    newsList.push(news);
+    const result = await addPost(newsPost);
 
-    localStorage.setItem("newsList", JSON.stringify(newsList));
-    localStorage.removeItem("newsDraft");
-
-    alert("Đăng bài thành công!");
-
-    window.location.href = "tintuc.html";
-  };
-
-  reader.readAsDataURL(file);
+    if (result.success) {
+      localStorage.removeItem("newsDraft");
+      alert("Đăng bài thành công! Bài viết sẽ hiển thị sau khi Admin duyệt.");
+      window.location.href = "index.html";
+    } else {
+      alert("Lỗi khi lưu bài: " + result.error);
+    }
+  } catch (error) {
+    alert("Lỗi: " + error.message);
+  } finally {
+    submitBtn.innerText = originalText;
+    submitBtn.disabled = false;
+  }
 });
 </script>
 </body>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="styles.css">
+<title>Trang chủ | Bất động sản</title>
+
+</head>
+
+<body>
+
+<div id="navbar-container"></div>
+<script src="navbar.js"></script>
+
+<script>
+  // Kiểm tra xem người dùng đã đăng nhập chưa
+  if (localStorage.getItem("isLoggedIn") !== "true") {
+    window.location.href = "login.html";
+  }
+
+  loadNavbar();
+</script>
+
+<section class="hero container my-4 my-lg-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge text-bg-primary rounded-pill px-3 py-2 mb-3">Nền tảng bất động sản uy tín</span>
+      <h1>Nền tảng bất động sản uy tín</h1>
+      <p class="lead">Mua bán • Cho thuê • Dự án • Đầu tư</p>
+
+      <div class="hero-features justify-content-start">
+        <span class="meta-pill">Cập nhật 24/7</span>
+        <span class="meta-pill">Giao dịch an toàn</span>
+        <span class="meta-pill">Hỗ trợ vay vốn</span>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="bg-white rounded-4 shadow-sm border p-3 p-lg-4">
+        <div class="search-box d-flex flex-column gap-3">
+          <input class="form-control form-control-lg" type="text" placeholder="Tìm kiếm bài viết, dự án, khu vực...">
+          <button class="primary btn btn-primary btn-lg w-100">Tìm kiếm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="news container pb-5">
+  <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+    <h2 class="mb-0">Tin tức bất động sản</h2>
+    <span class="text-muted">Bài viết nổi bật đã duyệt</span>
+  </div>
+  <div class="row g-4" id="newsGrid"></div>
+</section>
+
+<script type="module">
+import { getPostsByType } from "./firebaseconfig.js";
+
+function timestampToMillis(ts) {
+  if (!ts) return 0;
+  if (typeof ts.toMillis === "function") return ts.toMillis();
+  if (typeof ts.seconds === "number") return ts.seconds * 1000;
+  return new Date(ts).getTime() || 0;
+}
+
+async function loadNews() {
+  const newsGrid = document.getElementById("newsGrid");
+  if (!newsGrid) return;
+
+  const result = await getPostsByType("news");
+
+  if (!result.success) {
+    console.error("Lỗi khi tải tin tức:", result.error);
+    newsGrid.innerHTML = "<p>Không thể tải tin tức. Vui lòng thử lại sau.</p>";
+    return;
+  }
+
+  // 🔥 CHỈ LẤY BÀI ĐÃ ĐƯỢC ADMIN DUYỆT
+  let newsList = result.posts.filter(news => news.status === "approved");
+
+  if (newsList.length === 0) {
+    newsGrid.innerHTML = "<p>Chưa có bài viết nào đã được duyệt.</p>";
+    return;
+  }
+
+  // Bài mới nhất lên đầu
+  newsList.sort((a, b) => timestampToMillis(b.createdAt) - timestampToMillis(a.createdAt));
+
+  newsGrid.innerHTML = "";
+
+  newsList.forEach(news => {
+
+    const card = document.createElement("div");
+    card.className = "col-12 col-md-6 col-lg-4";
+
+    card.innerHTML = `
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden news-card" style="cursor:pointer;border:1px solid #ddd;margin-bottom:20px;">
+        ${news.thumbnail ? `<img src="${news.thumbnail}" class="card-img-top" alt="thumbnail" style="width:100%;height:200px;object-fit:cover;">` : ""}
+        <div class="card-body" style="padding:15px;">
+          <h3 class="card-title h5">${news.title || "(Không có tiêu đề)"}</h3>
+          <p class="card-text text-muted">${news.category || ""}</p>
+        </div>
+      </div>
+    `;
+
+    card.addEventListener("click", () => {
+      window.location.href = "news.html?id=" + news.id;
+    });
+
+    newsGrid.appendChild(card);
+  });
+}
+
+loadNews();
+</script>
+
+</body>
+</html>

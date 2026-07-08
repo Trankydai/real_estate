@@ -64,41 +64,47 @@ body {
   <div id="newsContent"></div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-  const params = new URLSearchParams(window.location.search);
-  const id = Number(params.get("id"));
+<script type="module">
+import { getPostDetail } from "./firebaseconfig.js";
 
-  const newsList = JSON.parse(localStorage.getItem("newsList")) || [];
-  const news = newsList.find(n => n.id === id);
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
 
-  if (!news) {
-    document.querySelector(".news-detail").innerHTML =
-      "<h2>Không tìm thấy bài viết</h2>";
-    return;
+if (!id) {
+  document.querySelector(".news-detail").innerHTML = "<h2>Không tìm thấy bài viết</h2>";
+} else {
+  const result = await getPostDetail(id);
+
+  if (!result.success) {
+    document.querySelector(".news-detail").innerHTML = "<h2>Không tìm thấy bài viết</h2>";
+  } else {
+    const news = result.post;
+
+    if (news.status !== "approved") {
+      document.querySelector(".news-detail").innerHTML =
+        "<h2>Bài viết chưa được duyệt hoặc không tồn tại.</h2>";
+    } else {
+      document.getElementById("newsTitle").textContent = news.title;
+
+      if (news.thumbnail) {
+        const img = document.getElementById("newsImage");
+        img.src = news.thumbnail;
+        img.style.display = "block";
+      }
+
+      const contentEl = document.getElementById("newsContent");
+      contentEl.innerHTML = news.content;
+
+      contentEl.querySelectorAll("img").forEach(img => {
+        img.style.maxWidth = "100%";
+        img.style.height = "auto";
+        img.style.display = "block";
+        img.style.margin = "15px auto";
+      });
+    }
   }
+}
 
-  if (news.status !== "approved") {
-    document.querySelector(".news-detail").innerHTML =
-      "<h2>Bài viết chưa được duyệt hoặc không tồn tại.</h2>";
-    return;
-  }
-
-  document.getElementById("newsTitle").textContent = news.title;
-
-  const contentEl = document.getElementById("newsContent");
-  contentEl.innerHTML = news.content;
-
-  // 🔥 Tự động chỉnh lại tất cả ảnh trong bài (phòng trường hợp ảnh có width lớn)
-  const images = contentEl.querySelectorAll("img");
-  images.forEach(img => {
-    img.style.maxWidth = "100%";
-    img.style.height = "auto";
-    img.style.display = "block";
-    img.style.margin = "15px auto";
-  });
-
-});
 window.onscroll = () => {
   const scroll = document.documentElement.scrollTop;
   const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;

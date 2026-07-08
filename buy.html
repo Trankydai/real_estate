@@ -275,10 +275,25 @@ img {
   <div class="buy-list" id="buyList"></div>
 </section>
 
-<script>
+<script type="module">
+import { getPostsByType } from "./firebaseconfig.js";
 
-/* ================= LẤY DỮ LIỆU ================= */
-let properties = JSON.parse(localStorage.getItem("sellPosts")) || [];
+/* ================= LẤY DỮ LIỆU TỪ FIRESTORE ================= */
+let properties = [];
+
+async function loadProperties() {
+  const result = await getPostsByType("sell");
+
+  if (result.success) {
+    // Chỉ hiển thị các bài đã được Admin duyệt
+    properties = result.posts.filter(p => p.status === "approved");
+  } else {
+    console.error("Lỗi khi tải bài đăng bán:", result.error);
+    properties = [];
+  }
+
+  renderProperties(properties);
+}
 
 /* ================= RENDER ================= */
 function renderProperties(list) {
@@ -302,7 +317,7 @@ function renderProperties(list) {
     card.innerHTML = `
       <img src="${imageUrl}">
       <div class="buy-info">
-        <h3>${item.title}</h3>
+        <h3>${item.title || "(Không có tiêu đề)"}</h3>
         <div class="meta-row">
           <span class="meta-pill">${item.propertyType || 'Khác'}</span>
           <span class="meta-pill">${item.province || 'Unknown'}</span>
@@ -322,22 +337,22 @@ function renderProperties(list) {
   });
 }
 /* ================= FILTER ================= */
-function filterProperties() {
+window.filterProperties = function () {
   const search = document.getElementById("searchInput").value.toLowerCase();
   const province = document.getElementById("provinceFilter").value;
   const type = document.getElementById("typeFilter").value;
 
   const filtered = properties.filter(item =>
-    (item.title.toLowerCase().includes(search)) &&
+    (item.title || "").toLowerCase().includes(search) &&
     (province === "" || item.province === province) &&
     (type === "" || item.propertyType === type)
   );
 
   renderProperties(filtered);
-}
+};
 
 /* ================= LOAD BAN ĐẦU ================= */
-renderProperties(properties);
+loadProperties();
 
 </script>
 

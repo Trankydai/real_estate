@@ -1,170 +1,240 @@
-<!-- ===== NAVBAR START ===== -->
-
 <style>
 :root {
   --primary: #0f2a44;
   --accent: #2563eb;
   --text: #374151;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* NAVBAR */
 .navbar {
-  background:
-    linear-gradient(90deg,
-      rgba(228, 3, 3, 0.92) 0%,
-      rgba(255, 140, 0, 0.92) 16.66%,
-      rgba(255, 237, 0, 0.92) 33.33%,
-      rgba(0, 128, 38, 0.92) 50%,
-      rgba(0, 77, 255, 0.92) 66.66%,
-      rgba(117, 7, 135, 0.92) 83.33%,
-      rgba(117, 7, 135, 0.92) 100%),
-    linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
-  border-bottom: 1px solid rgba(255,255,255,.22);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  background:RGBA(var(--bs-primary-rgb),var(--bs-bg-opacity,1))!important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  backdrop-filter: blur(10px);
 }
 
 .nav-container {
-  max-width: 1200px;
+  max-width: 98%; /* Tận dụng tối đa bề ngang để chứa đủ các nút */
   margin: auto;
-  padding: 14px 20px;
+  padding: 10px 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: nowrap; /* KHÔNG CHO PHÉP XUỐNG DÒNG */
 }
 
+/* THIẾT KẾ LOGO */
 .logo {
-  font-size: 22px;
-  font-weight: 700;
-  color: #fff;
+  font-size: 26px;
+  font-weight: 900;
   text-decoration: none;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  margin-right: 20px; /* Tạo khoảng trống nhỏ cố định với menu */
+  
+  background: linear-gradient(135deg, #ffffff 40%, #ffedd5 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+  transition: var(--transition);
+  flex-shrink: 0; /* KHÔNG CHO PHÉP LOGO BỊ CO QUÁ NHỎ */
 }
 
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 22px;
+.logo:hover {
+  transform: scale(1.05);
 }
 
+/* HỆ THỐNG MENU (CỐ ĐỊNH CHUNG MỘT HÀNG) */
 .nav-menu {
   display: flex;
-  gap: 22px;
+  gap: 4px; /* Thu hẹp khoảng cách giữa các phần tử để tối ưu diện tích */
   align-items: center;
+  flex-wrap: nowrap; /* ÉP TOÀN BỘ MENU TRÊN 1 HÀNG */
+  flex-grow: 1;
+  justify-content: flex-start;
 }
 
 .nav-menu a {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.97);
+  font-size: 13.5px; /* Giảm nhẹ font chữ xuống một chút để khít hàng */
+  color: rgba(255, 255, 255, 0.9);
   text-decoration: none;
-  font-weight: 500;
-  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
-}
-
-.nav-menu a:hover {
-  color: #fff;
-  text-decoration: underline;
-}
-
-.post-btn {
-  padding: 9px 16px;
+  font-weight: 600;
+  padding: 8px 10px; /* Thu hẹp bớt padding */
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255,255,255,.28);
-  color: #fff !important;
-  backdrop-filter: blur(8px);
+  transition: var(--transition);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  white-space: nowrap; /* TUYỆT ĐỐI KHÔNG CHO CHỮ TRONG NÚT BỊ VỠ DÒNG */
+  flex-shrink: 0; /* Giữ nguyên kích thước nút bấm */
 }
 
-/* USER BOX */
-.user-box {
+/* Hover link chữ menu */
+.nav-menu a:not(.post-btn):hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Định dạng các Nút bấm dạng khối */
+.post-btn {
+  padding: 8px 12px !important;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.post-btn:hover {
+  background: rgba(255, 255, 255, 0.32) !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+  transform: translateY(-1px);
+}
+
+/* Custom riêng nút Quản lý bài đăng của Admin */
+#adminManagePostsLink {
+  background: rgba(239, 68, 68, 0.3) !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
+}
+
+#adminManagePostsLink:hover {
+  background: rgba(239, 68, 68, 0.5) !important;
+  border-color: rgba(239, 68, 68, 0.7) !important;
+}
+
+/* KHỐI TÀI KHOẢN GÓC PHẢI */
+.nav-right {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
-  border-radius: 10px;
+  flex-shrink: 0; /* Cố định khu vực user không bị đè bẹp */
+}
+
+/* USER BOX CAPSULE */
+.user-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
-  transition: 0.2s;
+  transition: var(--transition);
 }
 
 .user-box:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .user-avatar {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 11px;
   overflow: hidden;
+  border: 1.5px solid #fff;
 }
 
 .user-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 50%;
 }
 
 .user-name {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
   color: #fff;
+  white-space: nowrap;
 }
 
+/* NÚT ĐĂNG XUẤT */
 .logout-btn {
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,.28);
-  border: none;
-  border-radius: 6px;
+  padding: 7px 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  transition: 0.2s;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: var(--transition);
+  white-space: nowrap;
 }
 
 .logout-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(239, 68, 68, 0.2);
+  color: #fff;
+  border-color: rgba(239, 68, 68, 0.4);
 }
 
-/* RESPONSIVE */
-@media (max-width: 768px) {
+/* RESPONSIVE TRÊN ĐIỆN THOẠI VÀ TABLET NHỎ */
+@media (max-width: 1180px) {
+  /* Khi màn hình quá hẹp, menu chữ giữa sẽ tự động bật thanh cuộn ngang mượt thay vì bẻ xuống dòng phá vỡ UI */
   .nav-menu {
-    display: none;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    scrollbar-width: none; /* Ẩn thanh scrollbar trên Firefox */
+  }
+  
+  .nav-menu::-webkit-scrollbar {
+    display: none; /* Ẩn thanh scrollbar trên Chrome/Safari */
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .logo {
+    margin: 0 auto;
+  }
+
+  .nav-menu {
+    justify-content: center;
+  }
+
+  .nav-right {
+    justify-content: center;
   }
 }
 </style>
 
 <header class="navbar">
   <div class="nav-container">
-    <a class="logo" href="home.html">RealEstate</a>
+    <a class="logo" href="index.html">Real Estate</a>
+
+    <nav class="nav-menu">
+      <a href="buy.html">Mua bán</a>
+      <a href="rent.html">Thuê</a>
+      <a href="forum.html">forum</a>
+      <a href="#">Thuê chuyên gia tư vấn</a>
+      <a id="adminNavLink" class="post-btn" href="admin.html" style="display:none;">Quản trị</a>
+      <a id="adminManagePostsLink" class="post-btn" href="manage_posts.html" style="display:none;">Quản lý bài đăng</a>
+      <a class="post-btn" href="post_type.html">Đăng bài</a>
+    </nav>
 
     <div class="nav-right">
-      <nav class="nav-menu">
-        <a href="buy.html">Mua bán</a>
-        <a href="rent.html">Thuê</a>
-        <!-- <a href="project.html">Dự án</a> -->
-        <a href="forum.html">forum</a>
-        <a href="#">Thuê chuyên gia tư vấn</a>
-        <a id="adminNavLink" class="post-btn" href="admin.html" style="display:none;">Quản trị</a>
-        <a class="post-btn" href="post_type.html">Đăng bài</a>
-      </nav>
-
       <div class="user-box" id="userBox">
         <div class="user-avatar" id="userAvatar"></div>
         <div class="user-name" id="userName"></div>
       </div>
-
       <button class="logout-btn" id="logoutBtn">Đăng xuất</button>
     </div>
   </div>
 </header>
-
-
-
-<!-- ===== NAVBAR END ===== -->

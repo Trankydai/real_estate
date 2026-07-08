@@ -52,7 +52,7 @@ Xem file **FIREBASE_SETUP.md** để lấy quy tắc chính xác
 ### Đăng nhập
 1. Vào `login.html`
 2. Nhập: Email, Mật khẩu
-3. Nhấp **Đăng nhập** → Chuyển về `home.html`
+3. Nhấp **Đăng nhập** → Chuyển về `index.html`
 
 ### Đăng bài bán
 1. Vào `post_type.html` → Chọn **Đăng bán**

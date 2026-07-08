@@ -260,13 +260,6 @@ button:hover {
 <script type="module">
 import { loginUser, loginWithGoogle } from "./firebaseconfig.js";
 
-const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
-const currentUser = localStorage.getItem("currentUser");
-
-if (isLoggedIn && currentUser) {
-  window.location.replace("home.html");
-}
-
 // Initialize login state
 if (localStorage.getItem("isLoggedIn") === null) {
   localStorage.setItem("isLoggedIn", "false");
@@ -275,6 +268,17 @@ if (localStorage.getItem("isLoggedIn") === null) {
 const form = document.getElementById("form");
 const loginMessage = document.getElementById("loginMessage");
 const googleLoginBtn = document.getElementById("googleLoginBtn");
+
+// ===== Kiểm tra nếu người dùng đã đăng nhập =====
+function checkIfAlreadyLoggedIn() {
+  if (localStorage.getItem("isLoggedIn") === "true") {
+    // Chuyển hướng ngay về trang chủ
+    window.location.href = "index.html";
+  }
+}
+
+// Chạy kiểm tra khi trang tải
+checkIfAlreadyLoggedIn();
 
 form.addEventListener("submit", async function (e) {
   e.preventDefault();
@@ -299,7 +303,7 @@ form.addEventListener("submit", async function (e) {
   if (result.success) {
     showLoginMessage("Đăng nhập thành công 🎉", "green");
     setTimeout(() => {
-      window.location.href = "home.html";
+      window.location.href = "index.html";
     }, 1000);
   } else {
     localStorage.setItem("isLoggedIn", "false");
@@ -324,7 +328,7 @@ googleLoginBtn.addEventListener("click", async function () {
   if (result.success) {
     showLoginMessage("Đăng nhập thành công 🎉", "green");
     setTimeout(() => {
-      window.location.href = "home.html";
+      window.location.href = "index.html";
     }, 1000);
   } else {
     localStorage.setItem("isLoggedIn", "false");

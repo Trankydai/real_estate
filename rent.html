@@ -205,75 +205,45 @@ body {
 <section class="rent-section">
   <h2>Danh sách bất động sản cho thuê</h2>
 
-  <div class="rent-list" id="rentList">
-
-    <div class="rent-card">
-      <img src="https://images.unsplash.com/photo-1560185007-c5ca9d2c014d">
-      <div class="rent-info">
-        <h3>Căn hộ 2 phòng ngủ - Quận 7</h3>
-        <p>Diện tích: 75m²</p>
-        <p>Full nội thất cao cấp</p>
-        <div class="price">15 triệu / tháng</div>
-      </div>
-    </div>
-
-    <div class="rent-card">
-      <img src="https://images.unsplash.com/photo-1570129477492-45c003edd2be">
-      <div class="rent-info">
-        <h3>Nhà nguyên căn - Bình Thạnh</h3>
-        <p>Diện tích: 120m²</p>
-        <p>4 phòng ngủ, 3 WC</p>
-        <div class="price">22 triệu / tháng</div>
-      </div>
-    </div>
-
-  </div>
+  <div class="rent-list" id="rentList"></div>
 </section>
 
-<script>
+<script type="module">
+import { getPostsByType } from "./firebaseconfig.js";
+
 // ====== KIỂM TRA ĐĂNG NHẬP ======
 const isLoggedIn = localStorage.getItem("isLoggedIn");
 if (isLoggedIn !== "true") {
   window.location.href = "login.html";
 }
 
-const currentUser = JSON.parse(localStorage.getItem("currentUser")) || {};
+/* ====== LẤY BÀI ĐĂNG CHO THUÊ TỪ FIRESTORE ====== */
+let rentPosts = [];
 
-// ====== HIỂN THỊ USER TRÊN NAVBAR (nếu navbar có id tương ứng) ======
-const displayName = currentUser.fullname || currentUser.username || "User";
+async function loadRentPosts() {
+  const result = await getPostsByType("rent");
 
-const userNameEl = document.getElementById("userName");
-const avatarBox = document.getElementById("userAvatar");
-const userBox = document.getElementById("userBox");
-
-if (userNameEl) userNameEl.innerText = displayName;
-
-if (avatarBox) {
-  if (currentUser.avatar && currentUser.avatar.trim() !== "") {
-    avatarBox.innerHTML = `<img src="${currentUser.avatar}" alt="avatar">`;
+  if (result.success) {
+    // Chỉ hiển thị bài đã được Admin duyệt
+    rentPosts = result.posts.filter(p => p.status === "approved");
   } else {
-    avatarBox.innerText = displayName.charAt(0).toUpperCase();
+    console.error("Lỗi khi tải bài cho thuê:", result.error);
+    rentPosts = [];
   }
+
+  renderRentPosts(rentPosts);
 }
 
-if (userBox) {
-  userBox.addEventListener("click", () => {
-    window.location.href = "profile.html";
-  });
-}
+function renderRentPosts(list) {
+  const rentList = document.getElementById("rentList");
+  rentList.innerHTML = "";
 
-// ====== LẤY BÀI ĐĂNG CHO THUÊ ======
-const rentPosts = JSON.parse(localStorage.getItem("rentPosts")) || [];
+  if (list.length === 0) {
+    rentList.innerHTML = "<p>Chưa có bài đăng cho thuê.</p>";
+    return;
+  }
 
-const rentList = document.getElementById("rentList");
-
-rentList.innerHTML = "";
-
-if (rentPosts.length === 0) {
-  rentList.innerHTML = "<p>Chưa có bài đăng cho thuê.</p>";
-} else {
-
-  rentPosts.slice().reverse().forEach(post => {
+  list.forEach(post => {
 
     const card = document.createElement("div");
     card.className = "rent-card";
@@ -286,10 +256,10 @@ if (rentPosts.length === 0) {
       <img src="${image}">
 
       <div class="rent-info">
-        <h3>${post.title}</h3>
-        <p>${post.propertyType} • ${post.district}, ${post.province}</p>
-        <p>${post.description}</p>
-        <div class="price">${post.price}</div>
+        <h3>${post.title || "(Không có tiêu đề)"}</h3>
+        <p>${post.propertyType || ""}${post.district ? " • " + post.district : ""}${post.province ? ", " + post.province : ""}</p>
+        <p>${post.description || ""}</p>
+        <div class="price">${post.price || "Liên hệ"}</div>
       </div>
     `;
 
@@ -299,10 +269,33 @@ if (rentPosts.length === 0) {
     };
 
     rentList.appendChild(card);
+  });
+}
 
+/* ====== LỌC (trước đây nút "Lọc" gọi 1 hàm chưa từng được định nghĩa) ====== */
+window.filterPosts = function () {
+  const province = document.getElementById("filterProvince").value;
+  const type = document.getElementById("filterType").value;
+  const maxPrice = document.getElementById("filterPrice").value; // ngưỡng giá, đơn vị triệu
+
+  const filtered = rentPosts.filter(post => {
+    const matchProvince = province === "" || post.province === province;
+    const matchType = type === "" || post.propertyType === type;
+
+    let matchPrice = true;
+    if (maxPrice) {
+      const priceNumber = parseFloat(String(post.price || "").replace(/[^\d.]/g, ""));
+      matchPrice = !isNaN(priceNumber) && priceNumber <= Number(maxPrice);
+    }
+
+    return matchProvince && matchType && matchPrice;
   });
 
-}
+  renderRentPosts(filtered);
+};
+
+/* ====== LOAD BAN ĐẦU ====== */
+loadRentPosts();
 </script>
 
 </body>

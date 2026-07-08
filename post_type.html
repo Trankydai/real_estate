@@ -109,13 +109,13 @@ const currentUser = JSON.parse(localStorage.getItem("currentUser"));
 
 if(!currentUser){
   alert("Bạn cần đăng nhập để đăng bài.");
-  window.location.href = "home.html";
+  window.location.href = "index.html";
 }
 
 if(currentUser.verifyStatus !== "approved" || !currentUser.phone){
   
   alert("Tài khoản của bạn chưa được xác thực. Vui lòng xác thực CCCD và số điện thoại trước khi đăng bài.");
-  window.location.href = "home.html";
+  window.location.href = "index.html";
 }
 
 

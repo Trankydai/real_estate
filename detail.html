@@ -100,76 +100,61 @@ body {
 
 <div class="detail-container" id="detailContainer"></div>
 
-<script>
-const isLoggedIn = localStorage.getItem("isLoggedIn");
-if (isLoggedIn !== "true") {
+<script type="module">
+import { getPostDetail } from "./firebaseconfig.js";
+
+if (localStorage.getItem("isLoggedIn") !== "true") {
   window.location.href = "login.html";
 }
 
-const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-
-if (currentUser) {
-  const displayName = currentUser.fullname || currentUser.username || "User";
-  document.getElementById("userName").innerText = displayName;
-
-  const avatarBox = document.getElementById("userAvatar");
-
-  if (currentUser.avatar && currentUser.avatar.trim() !== "") {
-    avatarBox.innerHTML = `<img src="${currentUser.avatar}">`;
-  } else {
-    avatarBox.innerText = displayName.charAt(0).toUpperCase();
-  }
-
-  document.getElementById("userBox").onclick = () => {
-    window.location.href = "profile.html";
-  };
-}
-
 const postId = localStorage.getItem("selectedPostId");
-let posts = JSON.parse(localStorage.getItem("sellPosts")) || [];
-let post = posts.find(p => p.id == postId);
-
 const container = document.getElementById("detailContainer");
 
-if (!post) {
+if (!postId) {
   container.innerHTML = "<h2>Không tìm thấy bài đăng.</h2>";
 } else {
+  container.innerHTML = "<p>Đang tải...</p>";
 
-  let imagesHTML = "";
-  if (post.images && post.images.length > 0) {
-    post.images.forEach(img => {
-      imagesHTML += `<img src="${img}">`;
-    });
-  }
+  const result = await getPostDetail(postId);
 
-  container.innerHTML = `
-    <a href="buy.html" class="back-btn">← Quay lại danh sách</a>
+  if (!result.success) {
+    container.innerHTML = "<h2>Không tìm thấy bài đăng.</h2>";
+  } else {
+    const post = result.post;
 
-    <h1>${post.title}</h1>
+    const imagesHTML = (post.images && post.images.length > 0)
+      ? post.images.map(img => `<img src="${img}">`).join("")
+      : "";
 
-    <div class="price">${post.price || "Liên hệ"}</div>
+    container.innerHTML = `
+      <a href="buy.html" class="back-btn">← Quay lại danh sách</a>
 
-    ${
-      post.status === "sold"
-        ? `<button class="buy-btn sold-btn" disabled>Đã bán</button>`
-        : `<button class="buy-btn" onclick="buyProperty()">Mua ngay</button>`
+      <h1>${post.title || "(Không có tiêu đề)"}</h1>
+
+      <div class="price">${post.price || "Liên hệ"}</div>
+
+      ${
+        post.status === "sold"
+          ? `<button class="buy-btn sold-btn" disabled>Đã bán</button>`
+          : `<button class="buy-btn" id="buyBtn">Mua ngay</button>`
+      }
+
+      <p><strong>Khu vực:</strong> ${post.province || ""} ${post.district ? "- " + post.district : ""}</p>
+      <p><strong>Loại:</strong> ${post.propertyType || ""}</p>
+
+      <div class="image-gallery">${imagesHTML}</div>
+
+      <div>${post.description || ""}</div>
+    `;
+
+    const buyBtn = document.getElementById("buyBtn");
+    if (buyBtn) {
+      buyBtn.addEventListener("click", () => {
+        localStorage.setItem("paymentPostId", postId);
+        window.location.href = "pay.html";
+      });
     }
-
-    <p><strong>Khu vực:</strong> ${post.province} ${post.district ? "- " + post.district : ""}</p>
-    <p><strong>Loại:</strong> ${post.propertyType}</p>
-
-    <div class="image-gallery">
-      ${imagesHTML}
-    </div>
-
-    <div>${post.description}</div>
-  `;
-}
-
-
-function buyProperty() {
-  localStorage.setItem("paymentPostId", postId);
-  window.location.href = "pay.html"
+  }
 }
 </script>
 
